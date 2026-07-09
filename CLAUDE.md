@@ -28,8 +28,19 @@ apps/
                      services/article-indexing.service.ts, lib/{utils.ts,api-response.ts,
                      supabase/{server.ts,middleware.ts}} — everything genuinely Next.js- or
                      browser-specific that isn't reusable outside this app.
-  mcp/               reserved for a future MCP server. Empty on purpose — no code, no MCP SDK,
-                     no package.json yet (not a real workspace member until that phase starts).
+  mcp/               MCP (Model Context Protocol) server exposing ReadHub read-only, over
+                     @modelcontextprotocol/sdk + stdio transport: 10 Tools (search/get/list
+                     articles, semantic search, RAG chat, multi-article similarity/themes/
+                     summary/related-articles/research-context), 7 Resources
+                     (readhub://{info,articles,articles/{id},authors,authors/{authorId},
+                     categories,stats}), 5 Prompts (summarize/explain/compare articles,
+                     generate questions, extract key concepts). Consumes @readhub/services,
+                     @readhub/ai, @readhub/database, @readhub/shared, @readhub/types the same
+                     way apps/web does — a second, independent consumer of the same
+                     packages/*, never importing from apps/web or vice versa. Bundled with
+                     tsup (not transpilePackages: no Next.js bundler here) — see
+                     apps/mcp/README.md for the full architecture, including why zod is
+                     pinned to 3.25.76 and why console.log is redirected to stderr.
 packages/
   types/             types/*.ts verbatim — pure type-only, zero runtime deps.
   config/            lib/constants/{ai,roles}.ts verbatim — pure constants.

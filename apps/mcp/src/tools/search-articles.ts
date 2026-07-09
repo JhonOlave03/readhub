@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
 import { articleSummarySchema, toArticleSummary } from "../shared/article.js";
 
 const DEFAULT_LIMIT = 20;
@@ -72,29 +73,15 @@ function registerSearchArticlesTool(
           limited.map((article) => toArticleSummary(article, context))
         );
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: articles.length
-                ? `${articles.length} resultado(s) para "${query}":\n${articles
-                    .map((a) => `- [${a.id}] ${a.title} — ${a.author}`)
-                    .join("\n")}`
-                : `Sin resultados para "${query}".`,
-            },
-          ],
-          structuredContent: { articles },
-        };
+        const text = articles.length
+          ? `${articles.length} resultado(s) para "${query}":\n${articles
+              .map((a) => `- [${a.id}] ${a.title} — ${a.author}`)
+              .join("\n")}`
+          : `Sin resultados para "${query}".`;
+
+        return toolResult(text, { articles });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo buscar artículos: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(`No se pudo buscar artículos: ${getErrorMessage(error)}`);
       }
     }
   );

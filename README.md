@@ -79,7 +79,9 @@ readhub/                        (monorepo: npm workspaces + Turborepo)
 │   │   │   ├── api-response.ts # helper de respuestas de error (usa NextResponse)
 │   │   │   └── supabase/       # server.ts (cookies) + middleware.ts — Next.js-específicos
 │   │   └── .env.local           # credenciales (no versionado)
-│   └── mcp/                    # reservado para el futuro servidor MCP (sin código aún)
+│   └── mcp/                    # servidor MCP de ReadHub (solo lectura): 10 Tools, 7 Resources,
+│   │                             # 5 Prompts sobre @modelcontextprotocol/sdk + stdio — ver
+│   │                             # apps/mcp/README.md
 ├── packages/
 │   ├── types/                  # tipos de dominio + database.ts (generado)
 │   ├── config/                 # constantes compartidas (embeddings, roles)

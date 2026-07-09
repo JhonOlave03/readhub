@@ -1,9 +1,8 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 
 import type { McpContext } from "../context.js";
-import { getArticleDetail, toEmbeddedArticleResource } from "../shared/article.js";
+import { requireArticleDetail, toEmbeddedArticleResource } from "../shared/article.js";
 
 const DEFAULT_COUNT = 5;
 const MIN_COUNT = 1;
@@ -39,15 +38,7 @@ function registerGenerateQuestionsPrompt(
     },
     async ({ articleId, count }) => {
       const context = createContext();
-      const article = await getArticleDetail(articleId, context);
-
-      if (!article) {
-        throw new McpError(
-          ErrorCode.InvalidParams,
-          `No existe ningún artículo con id ${articleId}.`
-        );
-      }
-
+      const article = await requireArticleDetail(articleId, context);
       const questionCount = parseCount(count);
 
       return {

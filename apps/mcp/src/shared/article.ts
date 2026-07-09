@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 
 import type { Article } from "@readhub/types/article";
 
@@ -96,6 +97,44 @@ async function getArticleDetail(
   };
 }
 
+// Usado por los Prompts (src/prompts/*) y por el Resource
+// readhub://articles/{id}: ambos, a diferencia de las Tools (que devuelven
+// isError: true), señalan "no encontrado" lanzando un McpError — es la
+// convención correcta para Resources/Prompts, que no tienen un campo
+// isError en su resultado. Los 4 Prompts de un solo artículo repetían
+// exactamente este get-o-lanza por separado; se centraliza aquí.
+async function requireArticleDetail(
+  id: string,
+  context: McpContext
+): Promise<ArticleDetail> {
+  const article = await getArticleDetail(id, context);
+  if (!article) {
+    throw new McpError(ErrorCode.InvalidParams, `No existe ningún artículo con id ${id}.`);
+  }
+  return article;
+}
+
+// Usado por las Tools de análisis avanzado (analyze_article_similarity,
+// extract_main_themes, generate_global_summary): las tres recibían una
+// lista de articleIds, resolvían cada uno con getArticleDetail o
+// getArticleContent, y reportaban cuáles faltaban con el mismo texto
+// exacto — se centraliza aquí, parametrizado por el fetcher, para no
+// repetir esa lógica tres veces (Tools usan isError, no McpError, así que
+// esto devuelve los ids faltantes en vez de lanzar).
+async function resolveArticlesOrMissing<T>(
+  ids: string[],
+  fetch: (id: string, context: McpContext) => Promise<T | null>,
+  context: McpContext
+): Promise<{ found: T[]; missingIds: string[] }> {
+  const uniqueIds = [...new Set(ids)];
+  const results: (T | null)[] = await Promise.all(
+    uniqueIds.map((id) => fetch(id, context))
+  );
+  const missingIds = uniqueIds.filter((_, index) => !results[index]);
+  const found = results.filter((item): item is T => item !== null);
+  return { found, missingIds };
+}
+
 // Usado por los Prompts (src/prompts/*): embebe el detalle de un artículo
 // como contenido `resource` dentro de un mensaje, en vez de que cada Prompt
 // vuelva a serializar el artículo por su cuenta o de que el Prompt intente
@@ -186,6 +225,8 @@ export {
   toArticleSummary,
   articleDetailSchema,
   getArticleDetail,
+  requireArticleDetail,
+  resolveArticlesOrMissing,
   toEmbeddedArticleResource,
   getArticleContent,
   formatArticlesForAnalysis,

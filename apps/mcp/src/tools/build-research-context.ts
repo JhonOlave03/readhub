@@ -5,6 +5,7 @@ import { CONTEXT_BUILDER_DEFAULT_MAX_SOURCES } from "@readhub/config/ai";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
 
 const MAX_SOURCES_CAP = 15;
 
@@ -93,32 +94,20 @@ function registerBuildResearchContextTool(
 
         const built = context.ai.buildContext(topic, results, { maxSources });
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: built.sources.length
-                ? `${built.sources.length} fuente(s) para "${topic}":\n${built.sources
-                    .map(
-                      (source) =>
-                        `[${source.position}] ${source.title} (similitud ${source.similarity.toFixed(3)})`
-                    )
-                    .join("\n")}`
-                : `No se encontraron fuentes suficientemente relevantes para "${topic}".`,
-            },
-          ],
-          structuredContent: { topic, sources: built.sources, stats: built.stats },
-        };
+        const text = built.sources.length
+          ? `${built.sources.length} fuente(s) para "${topic}":\n${built.sources
+              .map(
+                (source) =>
+                  `[${source.position}] ${source.title} (similitud ${source.similarity.toFixed(3)})`
+              )
+              .join("\n")}`
+          : `No se encontraron fuentes suficientemente relevantes para "${topic}".`;
+
+        return toolResult(text, { topic, sources: built.sources, stats: built.stats });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo construir el contexto de investigación: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(
+          `No se pudo construir el contexto de investigación: ${getErrorMessage(error)}`
+        );
       }
     }
   );

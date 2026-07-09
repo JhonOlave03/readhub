@@ -2,13 +2,11 @@ import {
   ResourceTemplate,
   type McpServer,
 } from "@modelcontextprotocol/sdk/server/mcp.js";
-import {
-  McpError,
-  ErrorCode,
-} from "@modelcontextprotocol/sdk/types.js";
+import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 
 import type { McpContext } from "../context.js";
-import { toArticleSummary, getArticleDetail } from "../shared/article.js";
+import { safeOrEmpty } from "../lib/safe.js";
+import { toArticleSummary, requireArticleDetail } from "../shared/article.js";
 
 const ARTICLES_URI = "readhub://articles";
 const ARTICLE_TEMPLATE_URI = "readhub://articles/{id}";
@@ -51,37 +49,34 @@ function registerArticlesResources(
   );
 
   // Artículo individual por id — misma composición que la Tool get_article
-  // (ambos llaman a getArticleDetail en src/shared/article.ts). El callback
-  // `list` del template enumera cada artículo público como entrada
+  // (ambos llaman a requireArticleDetail en src/shared/article.ts). El
+  // callback `list` del template enumera cada artículo público como entrada
   // navegable en resources/list, reutilizando la misma fuente de datos que
   // la colección de arriba (sin otra consulta).
   const articleTemplate = new ResourceTemplate(ARTICLE_TEMPLATE_URI, {
     list: async () => {
       // resources/list invoca este callback junto con el de
-      // readhub_author para enumerar instancias concretas del template
-      // (no solo el patrón — eso es resources/templates/list). Si falla
-      // (p. ej. sin NEXT_PUBLIC_SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY
-      // configuradas), NO debe tumbar todo resources/list: los demás
-      // Resources (readhub://info, readhub://categories, etc.) deben
-      // seguir siendo listables. Se degrada a "sin instancias" en vez de
-      // propagar el error — mismo principio que ya aplican las Tools con
-      // isError, adaptado a la forma de Resources (sin isError).
-      try {
+      // readhub_author para enumerar instancias concretas del template (no
+      // solo el patrón — eso es resources/templates/list). safeOrEmpty
+      // (src/lib/safe.ts) evita que un fallo aquí (p. ej. sin
+      // NEXT_PUBLIC_SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY configuradas)
+      // tumbe todo resources/list: los demás Resources (readhub://info,
+      // readhub://categories, etc.) deben seguir siendo listables.
+      // createContext() debe ir DENTRO del callback protegido: también
+      // puede lanzar (createAdminClient valida las credenciales al
+      // construirse), no solo la consulta a Supabase.
+      const rows = await safeOrEmpty(() => {
         const context = createContext();
-        const rows = await context.services.article.listPublicArticles(
-          context.supabase
-        );
+        return context.services.article.listPublicArticles(context.supabase);
+      });
 
-        return {
-          resources: rows.map((article) => ({
-            uri: `readhub://articles/${article.id}`,
-            name: article.title,
-            mimeType: "application/json",
-          })),
-        };
-      } catch {
-        return { resources: [] };
-      }
+      return {
+        resources: rows.map((article) => ({
+          uri: `readhub://articles/${article.id}`,
+          name: article.title,
+          mimeType: "application/json",
+        })),
+      };
     },
   });
 
@@ -98,14 +93,14 @@ function registerArticlesResources(
     async (uri, variables) => {
       const context = createContext();
       const id = Array.isArray(variables.id) ? variables.id[0] : variables.id;
-      const article = id ? await getArticleDetail(id, context) : null;
-
-      if (!article) {
-        throw new McpError(
-          ErrorCode.InvalidParams,
-          `No existe ningún artículo con id ${id ?? "(desconocido)"}.`
-        );
+      // Guardia explícita antes de tocar Supabase: un id vacío/ausente no es
+      // "no encontrado" (requireArticleDetail asume un id ya bien formado),
+      // es una URI mal formada — se distingue con su propio mensaje en vez
+      // de dejar que una consulta con id="" llegue a Supabase.
+      if (!id) {
+        throw new McpError(ErrorCode.InvalidParams, "La URI no incluye un id de artículo válido.");
       }
+      const article = await requireArticleDetail(id, context);
 
       return {
         contents: [

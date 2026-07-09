@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
 import { getArticleDetail } from "../shared/article.js";
 
 const DEFAULT_TOP_K = 5;
@@ -68,15 +69,7 @@ function registerFindRelatedArticlesTool(
       try {
         const article = await getArticleDetail(articleId, context);
         if (!article) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `No existe ningún artículo con id ${articleId}.`,
-              },
-            ],
-            isError: true,
-          };
+          return toolError(`No existe ningún artículo con id ${articleId}.`);
         }
 
         const limit = topK ?? DEFAULT_TOP_K;
@@ -95,30 +88,16 @@ function registerFindRelatedArticlesTool(
             similarity: match.similarity,
           }));
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: related.length
-                ? `Artículos relacionados con "${article.title}":\n${related
-                    .map((r) => `- [${r.similarity.toFixed(3)}] ${r.title} (${r.articleId})`)
-                    .join("\n")}`
-                : `No se encontraron artículos relacionados con "${article.title}" ` +
-                  "(¿el corpus indexado es muy pequeño, o el artículo no está indexado?).",
-            },
-          ],
-          structuredContent: { articleId, title: article.title, related },
-        };
+        const text = related.length
+          ? `Artículos relacionados con "${article.title}":\n${related
+              .map((r) => `- [${r.similarity.toFixed(3)}] ${r.title} (${r.articleId})`)
+              .join("\n")}`
+          : `No se encontraron artículos relacionados con "${article.title}" ` +
+            "(¿el corpus indexado es muy pequeño, o el artículo no está indexado?).";
+
+        return toolResult(text, { articleId, title: article.title, related });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo buscar artículos relacionados: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(`No se pudo buscar artículos relacionados: ${getErrorMessage(error)}`);
       }
     }
   );

@@ -3,7 +3,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
-import { getArticleContent, formatArticlesForAnalysis } from "../shared/article.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
+import {
+  getArticleContent,
+  formatArticlesForAnalysis,
+  resolveArticlesOrMissing,
+} from "../shared/article.js";
 
 const MIN_ARTICLES = 1;
 const MAX_ARTICLES = 10;
@@ -58,42 +63,24 @@ function registerGenerateGlobalSummaryTool(
       const context = createContext();
 
       try {
-        const uniqueIds = [...new Set(articleIds)];
-        const contents = await Promise.all(
-          uniqueIds.map((id) => getArticleContent(id, context))
+        const { found, missingIds } = await resolveArticlesOrMissing(
+          articleIds,
+          getArticleContent,
+          context
         );
-
-        const missing = uniqueIds.filter((_, index) => !contents[index]);
-        if (missing.length > 0) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `No existe ningún artículo con id ${missing.join(", ")}.`,
-              },
-            ],
-            isError: true,
-          };
+        if (missingIds.length > 0) {
+          return toolError(`No existe ningún artículo con id ${missingIds.join(", ")}.`);
         }
 
-        const found = contents.filter((article) => article !== null);
         const userMessage = formatArticlesForAnalysis(found);
         const completion = await context.ai.generateCompletion(SYSTEM_PROMPT, userMessage);
 
-        return {
-          content: [{ type: "text" as const, text: completion.text }],
-          structuredContent: { articleIds: uniqueIds, summary: completion.text },
-        };
+        return toolResult(completion.text, {
+          articleIds: found.map((article) => article.id),
+          summary: completion.text,
+        });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo generar el resumen global: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(`No se pudo generar el resumen global: ${getErrorMessage(error)}`);
       }
     }
   );

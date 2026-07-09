@@ -180,11 +180,19 @@ src/
                    # generateCompletion + contextBuilderService.buildContext
                    # de @readhub/ai. Se invoca por Tool call, no al
                    # arrancar el servidor.
-  lib/errors.ts      # getErrorMessage local (no compartida — ver más abajo)
+  lib/
+    errors.ts            # getErrorMessage local (no compartida — ver más abajo)
+    tool-result.ts         # toolResult/toolError — envoltura {content,
+                       # structuredContent}/{content, isError} común a
+                       # las 10 Tools
+    safe.ts                # safeOrEmpty — usado por los callbacks `list`
+                       # de los ResourceTemplate (ver "Por qué
+                       # resources/list no puede fallar por completo")
   shared/
     article.ts          # toArticleSummary/getArticleDetail/
-                       # toEmbeddedArticleResource/getArticleContent/
-                       # formatArticlesForAnalysis — usados por Tools,
+                       # requireArticleDetail/toEmbeddedArticleResource/
+                       # getArticleContent/formatArticlesForAnalysis/
+                       # resolveArticlesOrMissing — usados por Tools,
                        # Resources Y Prompts de artículos (ninguno vuelve
                        # a componer estos campos por su cuenta)
     authors.ts           # listAuthors/getAuthorDetail — usados solo por
@@ -348,6 +356,45 @@ patrón `require("fs")` que esbuild no puede empaquetar en salida ESM
 (`Dynamic require of "fs" is not supported`, verificado en un build real).
 Es el mismo problema, y la misma solución, que `serverExternalPackages` en
 `apps/web/next.config.ts`.
+
+## Revisión de arquitectura
+
+Tras la fase de análisis avanzado (10 Tools) se hizo una revisión completa
+del servidor: registro de Tools/Resources/Prompts, duplicación de código,
+reutilización de `packages/*`, y alineación con las prácticas actuales del
+SDK. Cambios aplicados (ninguno cambia el comportamiento observable, solo
+la organización interna — verificado con las mismas pruebas end-to-end de
+las fases anteriores):
+
+- **`src/lib/tool-result.ts`** (`toolResult`/`toolError`): las 10 Tools
+  repetían la misma envoltura `{content, structuredContent}` /
+  `{content, isError: true}` en cada retorno. Ahora la construyen una sola
+  vez.
+- **`src/lib/safe.ts`** (`safeOrEmpty`): los callbacks `list` de
+  `readhub://articles/{id}` y `readhub://authors/{authorId}` tenían el
+  mismo `try { ... } catch { return { resources: [] } }` por separado.
+- **`src/shared/article.ts`**: `requireArticleDetail` (obtiene un artículo
+  o lanza `McpError` — usado por los 4 Prompts de un solo artículo y por
+  el Resource `readhub://articles/{id}`, que repetían ese mismo chequeo) y
+  `resolveArticlesOrMissing` (resuelve una lista de ids con
+  `getArticleDetail`/`getArticleContent` y separa encontrados de
+  faltantes — usado por `analyze_article_similarity`,
+  `extract_main_themes` y `generate_global_summary`, que repetían la misma
+  lógica de "único + faltantes" con el mismo mensaje de error).
+- **Metadata del servidor** (`server.ts`): se agregó `title`,
+  `description` e `instructions` (`ServerOptions.instructions`, el campo
+  del SDK pensado para orientar a un cliente que recién se conecta sobre
+  las 20 capacidades disponibles) — antes solo se pasaba `name`/`version`.
+  Versión subida de `0.0.1` a `0.1.0` (primer conjunto de capacidades
+  completo, sin significado semántico previo).
+
+Qué **no** se tocó, a propósito: `compare_articles` (Prompt) sigue con su
+propio manejo de dos artículos en vez de usar `requireArticleDetail` (su
+mensaje de error combina ambos ids, no es un simple wrapper de un solo
+artículo); `context.services.{auth,comment,storage,embedding}` y
+`context.validators.article` siguen sin usarse por ninguna Tool/Resource/
+Prompt todavía — es cableado deliberadamente preparado para capacidades
+futuras (publicar artículos, comentar), no código muerto a eliminar.
 
 `tsc --noEmit` sigue siendo solo para el chequeo de tipos (igual que en el
 resto del monorepo) — no genera ningún archivo.

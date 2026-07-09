@@ -5,7 +5,12 @@ import { VECTOR_SEARCH_DEFAULT_SIMILARITY_THRESHOLD } from "@readhub/config/ai";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
-import { articleSummarySchema, getArticleDetail } from "../shared/article.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
+import {
+  articleSummarySchema,
+  getArticleDetail,
+  resolveArticlesOrMissing,
+} from "../shared/article.js";
 import { computeSimilarityMatrix } from "../shared/similarity.js";
 
 const MIN_ARTICLES = 2;
@@ -77,25 +82,15 @@ function registerAnalyzeArticleSimilarityTool(
       const context = createContext();
 
       try {
-        const uniqueIds = [...new Set(articleIds)];
-        const details = await Promise.all(
-          uniqueIds.map((id) => getArticleDetail(id, context))
+        const { found, missingIds } = await resolveArticlesOrMissing(
+          articleIds,
+          getArticleDetail,
+          context
         );
-
-        const missing = uniqueIds.filter((_, index) => !details[index]);
-        if (missing.length > 0) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `No existe ningún artículo con id ${missing.join(", ")}.`,
-              },
-            ],
-            isError: true,
-          };
+        if (missingIds.length > 0) {
+          return toolError(`No existe ningún artículo con id ${missingIds.join(", ")}.`);
         }
 
-        const found = details.filter((article) => article !== null);
         const pairsRaw = await computeSimilarityMatrix(found, context);
         const pairs = pairsRaw
           .map((pair) => ({ ...pair, relation: classifyRelation(pair.similarity) }))
@@ -120,25 +115,14 @@ function registerAnalyzeArticleSimilarityTool(
               .join("\n")
           : "No se encontraron pares comparables (¿los artículos están indexados?).";
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `Comparación de ${articles.length} artículo(s):\n${summaryLines}`,
-            },
-          ],
-          structuredContent: { articles, pairs },
-        };
+        return toolResult(`Comparación de ${articles.length} artículo(s):\n${summaryLines}`, {
+          articles,
+          pairs,
+        });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo analizar la similitud entre artículos: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(
+          `No se pudo analizar la similitud entre artículos: ${getErrorMessage(error)}`
+        );
       }
     }
   );

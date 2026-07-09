@@ -1,18 +1,17 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 
 import type { McpContext } from "../context.js";
-import { getArticleDetail, toEmbeddedArticleResource } from "../shared/article.js";
+import { requireArticleDetail, toEmbeddedArticleResource } from "../shared/article.js";
 
 const argsSchema = {
   articleId: z.string().uuid().describe("id (UUID) del artículo a resumir."),
 };
 
-// Reutiliza getArticleDetail (src/shared/article.ts) — el mismo dato que ya
-// exponen la Tool get_article y el Resource readhub://articles/{id} — y lo
-// embebe como contenido `resource` del mensaje. No intenta obtener el texto
-// completo del documento (no existe un servicio para eso fuera de la
+// Reutiliza requireArticleDetail (src/shared/article.ts) — el mismo dato que
+// ya exponen la Tool get_article y el Resource readhub://articles/{id} — y
+// lo embebe como contenido `resource` del mensaje. No intenta obtener el
+// texto completo del documento (no existe un servicio para eso fuera de la
 // indexación de embeddings): si el resumen ya disponible no alcanza, la
 // instrucción le pide al modelo usar semantic_search_articles, que sí
 // reutiliza la infraestructura RAG existente para profundizar.
@@ -29,14 +28,7 @@ function registerSummarizeArticlePrompt(
     },
     async ({ articleId }) => {
       const context = createContext();
-      const article = await getArticleDetail(articleId, context);
-
-      if (!article) {
-        throw new McpError(
-          ErrorCode.InvalidParams,
-          `No existe ningún artículo con id ${articleId}.`
-        );
-      }
+      const article = await requireArticleDetail(articleId, context);
 
       return {
         description: `Resumen de "${article.title}"`,

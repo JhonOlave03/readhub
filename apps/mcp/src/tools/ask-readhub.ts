@@ -5,6 +5,7 @@ import { CHAT_QUERY_MAX_CHARS } from "@readhub/config/ai";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
 
 const inputSchema = {
   query: z
@@ -72,29 +73,13 @@ function registerAskReadhubTool(
               .join("\n")}`
           : "";
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `${result.answer}${sourcesText}`,
-            },
-          ],
-          structuredContent: {
-            answer: result.answer,
-            hasRelevantContext: result.hasRelevantContext,
-            sources,
-          },
-        };
+        return toolResult(`${result.answer}${sourcesText}`, {
+          answer: result.answer,
+          hasRelevantContext: result.hasRelevantContext,
+          sources,
+        });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo generar una respuesta: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(`No se pudo generar una respuesta: ${getErrorMessage(error)}`);
       }
     }
   );

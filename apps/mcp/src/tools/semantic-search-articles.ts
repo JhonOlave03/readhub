@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
 
 const inputSchema = {
   query: z.string().min(1).describe("Consulta en lenguaje natural."),
@@ -76,32 +77,18 @@ function registerSemanticSearchArticlesTool(
           content: match.content,
         }));
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: results.length
-                ? results
-                    .map(
-                      (r) =>
-                        `[${r.similarity.toFixed(3)}] ${r.title} (${r.articleId})\n${r.content}`
-                    )
-                    .join("\n\n---\n\n")
-                : `No se encontraron artículos relevantes para "${query}".`,
-            },
-          ],
-          structuredContent: { results },
-        };
+        const text = results.length
+          ? results
+              .map(
+                (r) =>
+                  `[${r.similarity.toFixed(3)}] ${r.title} (${r.articleId})\n${r.content}`
+              )
+              .join("\n\n---\n\n")
+          : `No se encontraron artículos relevantes para "${query}".`;
+
+        return toolResult(text, { results });
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo realizar la búsqueda semántica: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(`No se pudo realizar la búsqueda semántica: ${getErrorMessage(error)}`);
       }
     }
   );

@@ -8,6 +8,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 import type { McpContext } from "../context.js";
+import { safeOrEmpty } from "../lib/safe.js";
 import { listAuthors, getAuthorDetail } from "../shared/authors.js";
 
 const AUTHORS_URI = "readhub://authors";
@@ -47,23 +48,19 @@ function registerAuthorsResources(
   // Autor individual: nombre + sus artículos públicos.
   const authorTemplate = new ResourceTemplate(AUTHOR_TEMPLATE_URI, {
     list: async () => {
-      // Ver el comentario equivalente en resources/articles.ts: no debe
-      // tumbar todo resources/list si falla (p. ej. sin credenciales de
-      // Supabase configuradas) — se degrada a "sin instancias".
-      try {
-        const context = createContext();
-        const authors = await listAuthors(context);
+      // Ver el comentario equivalente en resources/articles.ts: safeOrEmpty
+      // (src/lib/safe.ts) evita que un fallo aquí tumbe todo resources/list
+      // — se degrada a "sin instancias". createContext() va DENTRO del
+      // callback protegido: también puede lanzar por sí sola.
+      const authors = await safeOrEmpty(() => listAuthors(createContext()));
 
-        return {
-          resources: authors.map((author) => ({
-            uri: `readhub://authors/${author.authorId}`,
-            name: author.name,
-            mimeType: "application/json",
-          })),
-        };
-      } catch {
-        return { resources: [] };
-      }
+      return {
+        resources: authors.map((author) => ({
+          uri: `readhub://authors/${author.authorId}`,
+          name: author.name,
+          mimeType: "application/json",
+        })),
+      };
     },
   });
 

@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
+import { toolResult, toolError } from "../lib/tool-result.js";
 import { articleDetailSchema, getArticleDetail } from "../shared/article.js";
 
 const inputSchema = {
@@ -47,39 +48,17 @@ function registerGetArticleTool(
         const article = await getArticleDetail(id, context);
 
         if (!article) {
-          return {
-            content: [
-              {
-                type: "text" as const,
-                text: `No existe ningún artículo con id ${id}.`,
-              },
-            ],
-            isError: true,
-          };
+          return toolError(`No existe ningún artículo con id ${id}.`);
         }
 
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text:
-                `${article.title} — por ${article.author} ` +
-                `(${article.views} vistas, ${article.likes} me gusta)` +
-                (article.summary ? `\n\n${article.summary}` : ""),
-            },
-          ],
-          structuredContent: article,
-        };
+        const text =
+          `${article.title} — por ${article.author} ` +
+          `(${article.views} vistas, ${article.likes} me gusta)` +
+          (article.summary ? `\n\n${article.summary}` : "");
+
+        return toolResult(text, article);
       } catch (error) {
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: `No se pudo obtener el artículo: ${getErrorMessage(error)}`,
-            },
-          ],
-          isError: true,
-        };
+        return toolError(`No se pudo obtener el artículo: ${getErrorMessage(error)}`);
       }
     }
   );
