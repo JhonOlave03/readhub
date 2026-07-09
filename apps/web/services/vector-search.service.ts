@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { createClient } from "@readhub/database/client"
-import { generateEmbedding } from "@/lib/ai/embeddings"
+import { generateEmbedding } from "@readhub/ai/embeddings"
 import { articleService } from "@/services/article.service"
 import {
   EMBEDDING_DIMENSIONS,

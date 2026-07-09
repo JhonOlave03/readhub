@@ -1,4 +1,4 @@
-import { RAG_SYSTEM_INSTRUCTIONS, buildRagUserMessage } from "@/lib/ai/prompts"
+import { RAG_SYSTEM_INSTRUCTIONS, buildRagUserMessage } from "./prompts"
 import {
   CONTEXT_BUILDER_DEFAULT_MAX_CONTEXT_CHARS,
   CONTEXT_BUILDER_DEFAULT_MAX_SOURCES,

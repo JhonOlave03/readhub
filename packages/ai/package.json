@@ -1,0 +1,19 @@
+{
+  "name": "@readhub/ai",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
+    "@huggingface/inference": "^4.13.22",
+    "@readhub/config": "*",
+    "@readhub/types": "*",
+    "mammoth": "^1.12.0",
+    "unpdf": "^1.6.2"
+  }
+}

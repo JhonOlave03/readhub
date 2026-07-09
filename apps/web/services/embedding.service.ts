@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { createAdminClient } from "@readhub/database/admin"
 import { storageService } from "@/services/storage.service"
-import { buildEmbeddingText, generateEmbedding } from "@/lib/ai/embeddings"
-import { extractPlainText } from "@/lib/ai/document-extraction"
+import { buildEmbeddingText, generateEmbedding } from "@readhub/ai/embeddings"
+import { extractPlainText } from "@readhub/ai/document-extraction"
 import { EMBEDDING_DIMENSIONS } from "@readhub/config/ai"
 import type { Database } from "@readhub/types/database"
 

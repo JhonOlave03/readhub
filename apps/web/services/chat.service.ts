@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { createClient } from "@readhub/database/client"
 import { vectorSearchService } from "@/services/vector-search.service"
-import { contextBuilderService } from "@/services/context-builder.service"
-import { generateCompletion } from "@/lib/ai/completion"
-import { RAG_SYSTEM_INSTRUCTIONS } from "@/lib/ai/prompts"
+import { contextBuilderService } from "@readhub/ai/context-builder.service"
+import { generateCompletion } from "@readhub/ai/completion"
+import { RAG_SYSTEM_INSTRUCTIONS } from "@readhub/ai/prompts"
 import type { Database } from "@readhub/types/database"
 import type { ChatOptions, ChatResult } from "@readhub/types/chat"
 

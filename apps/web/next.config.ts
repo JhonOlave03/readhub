@@ -11,7 +11,12 @@ const nextConfig: NextConfig = {
   // TypeScript fuente sin build propio, así que Next.js debe compilarlos
   // igual que al código de esta app (mismo mecanismo que ya usa para
   // cualquier archivo .ts/.tsx local).
-  transpilePackages: ["@readhub/types", "@readhub/config", "@readhub/database"],
+  transpilePackages: [
+    "@readhub/types",
+    "@readhub/config",
+    "@readhub/database",
+    "@readhub/ai",
+  ],
   // mammoth/unpdf (lib/ai/document-extraction.ts, usadas por
   // services/embedding.service.ts) son paquetes exclusivos de servidor con
   // dependencias nativas/opcionales (p. ej. @napi-rs/canvas de unpdf, no
