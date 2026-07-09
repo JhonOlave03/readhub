@@ -24,6 +24,9 @@ dist/
 # turborepo
 .turbo
 
+# Claude Code session-local state
+.claude/scheduled_tasks.lock
+
 # misc
 .DS_Store
 *.pem

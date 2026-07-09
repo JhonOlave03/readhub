@@ -11,11 +11,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@readhub/config": "*",
     "@readhub/database": "*",
     "@readhub/services": "*",
     "@readhub/shared": "*",
     "@readhub/types": "*",
-    "@supabase/supabase-js": "^2.110.0"
+    "@supabase/supabase-js": "^2.110.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "tsup": "^8.5.1",

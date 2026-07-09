@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
+import { createMcpContext } from "./context.js";
 import { registerTools } from "./tools/index.js";
 import { registerResources } from "./resources/index.js";
 import { registerPrompts } from "./prompts/index.js";
@@ -17,11 +18,16 @@ function createServer(): McpServer {
     version: SERVER_VERSION,
   });
 
-  // Sin Tools/Resources/Prompts registradas todavía: cada función es un
-  // no-op reservado para una fase posterior (ver src/{tools,resources,prompts}).
-  registerTools(server);
-  registerResources(server);
-  registerPrompts(server);
+  // Se pasa la fábrica de contexto (createMcpContext), no el resultado de
+  // invocarla: el cliente Supabase se construye recién cuando el cliente
+  // MCP invoca una Tool, no al arrancar el servidor — así el servidor
+  // arranca correctamente incluso sin NEXT_PUBLIC_SUPABASE_URL/
+  // SUPABASE_SERVICE_ROLE_KEY configuradas, y solo falla (de forma
+  // controlada, dentro del handler de la Tool) si de verdad se invoca una
+  // capacidad que necesita Supabase.
+  registerTools(server, createMcpContext);
+  registerResources(server, createMcpContext);
+  registerPrompts(server, createMcpContext);
 
   return server;
 }
