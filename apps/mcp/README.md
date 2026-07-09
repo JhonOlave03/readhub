@@ -3,10 +3,10 @@
 Servidor MCP (Model Context Protocol) de ReadHub, construido sobre el SDK
 oficial [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk).
 
-El servidor expone 5 Tools de consulta de información sobre ReadHub, todas
-reutilizando la lógica de negocio ya existente en `packages/services` —
-ninguna reimplementa nada. Resources y Prompts siguen reservados, sin
-implementar.
+El servidor expone 5 Tools y 7 Resources (5 URIs fijas + 2 templates) de
+consulta de información sobre ReadHub, todos reutilizando la lógica de
+negocio ya existente en `packages/services` — ninguno reimplementa nada.
+Prompts sigue reservado, sin implementar.
 
 ## Tools implementadas
 
@@ -22,6 +22,50 @@ implementar.
 significado) son deliberadamente dos Tools separadas: la primera no toca la
 base de datos vectorial, la segunda sí — un cliente MCP puede elegir cuál
 necesita según si busca una palabra exacta o un concepto.
+
+## Resources implementados
+
+| URI | Descripción | Servicio reutilizado |
+|---|---|---|
+| `readhub://info` | Información general de ReadHub (qué es, capacidades, Resources disponibles). Estático — no toca Supabase. | — |
+| `readhub://articles` | Colección completa de artículos públicos. | `articleService.listPublicArticles` |
+| `readhub://articles/{id}` | Detalle de un artículo (misma forma que la Tool `get_article` — ambos llaman a `getArticleDetail`). No cuenta una visualización. | `articleService.{getArticleById,getAuthorDisplayName,getViewsCount,getLikesCount}` |
+| `readhub://authors` | Autores con al menos un artículo público, y su cantidad de artículos. | `articleService.listPublicArticles` (+ derivación, ver más abajo) |
+| `readhub://authors/{authorId}` | Nombre y artículos públicos de un autor. | `articleService.listPublicArticles` (+ derivación) |
+| `readhub://categories` | Categorías/etiquetas de ReadHub. **Vacío a propósito** — ver nota abajo. | — |
+| `readhub://stats` | Totales agregados: artículos, autores, vistas, me gusta. | `articleService.{listPublicArticles,getViewsCount,getLikesCount}` |
+
+`readhub://articles/{id}` y `readhub://authors/{authorId}` son
+`ResourceTemplate`s: su callback `list` enumera cada instancia concreta
+(cada artículo/autor real) como entrada navegable en `resources/list`,
+además de responder a `resources/templates/list` con el patrón de URI.
+
+### Por qué no hay servicio de "listar autores" ni de "estadísticas"
+
+No existen (ni se agregaron) `authorService.listAll()` ni una función de
+estadísticas agregadas: `profiles` no tiene política RLS de SELECT pública
+y no hay ninguna función agregada para enumerar perfiles (a diferencia de
+`get_author_display_name`, que resuelve un id ya conocido). `src/shared/
+authors.ts` y `src/shared/stats.ts` derivan ambos Resources componiendo
+`articleService.listPublicArticles` + `getAuthorDisplayName` +
+`getViewsCount`/`getLikesCount` (ya existentes) — cero consultas nuevas,
+cero política de acceso nueva. `stats` es O(N) llamadas por artículo
+público; aceptable al tamaño actual de ReadHub, con una nota en el código
+señalando que debería convertirse en una función agregada
+`SECURITY DEFINER` (como `get_article_views_count`) si el volumen crece.
+
+### Por qué `readhub://categories` está vacío
+
+ReadHub no tiene categorías ni etiquetas en el modelo de datos: `articles`
+no tiene columna `category`/`tags` (la única mención existente es en
+`packages/ai/src/embeddings.ts`, que ya acepta esos campos como opcionales
+"para no requerir cambios cuando se agreguen en una fase posterior" — pero
+esa fase no llegó todavía). En vez de inventar aquí una taxonomía nueva
+—lo que sería lógica de negocio nueva, no una reutilización de algo
+existente—, el Resource está registrado y devuelve `{ categories: [], note:
+"..." }`: la misma forma que tendría con datos reales, para que agregar la
+columna en el futuro solo implique cambiar el cuerpo de
+`resources/categories.ts`, no su registro ni su URI.
 
 ## Estructura
 
@@ -39,26 +83,65 @@ src/
                    # validador de @readhub/shared. Se invoca por Tool call,
                    # no al arrancar el servidor.
   lib/errors.ts      # getErrorMessage local (no compartida — ver más abajo)
+  shared/
+    article.ts          # toArticleSummary/getArticleDetail — usados por
+                       # Tools Y Resources de artículos (ninguno de los
+                       # dos vuelve a componer estos campos por su cuenta)
+    authors.ts           # listAuthors/getAuthorDetail — usados solo por
+                       # Resources (no hay Tool de autores todavía)
+    stats.ts              # getReadHubStats — usado por el Resource de stats
   tools/
     index.ts          # registerTools(server, createContext) — registra las 5
-    shared.ts           # schema y formatter comunes a list/search_articles
     list-articles.ts
     get-article.ts
     search-articles.ts
     semantic-search-articles.ts
     ask-readhub.ts
-  resources/index.ts   # registerResources(server, createContext) — no-op reservado
+  resources/
+    index.ts            # registerResources(server, createContext) — registra las 5 áreas
+    info.ts
+    articles.ts           # colección + template readhub://articles/{id}
+    authors.ts             # colección + template readhub://authors/{authorId}
+    categories.ts
+    stats.ts
   prompts/index.ts      # registerPrompts(server, createContext) — no-op reservado
 ```
 
-Cada Tool vive en su propio archivo (mismo principio que
-`packages/services`: un archivo por responsabilidad) y sigue el mismo
-patrón: `inputSchema`/`outputSchema` en Zod, `annotations` (`readOnlyHint`,
-`idempotentHint`, `openWorldHint`), y un handler que llama a
-`createContext()`, delega en `context.services.*`, y devuelve tanto
-`content` (texto legible) como `structuredContent` (forma tipada, para
-clientes que la soportan). Agregar una Tool nueva es un archivo más y una
-línea en `tools/index.ts`, sin tocar las demás.
+Cada Tool y cada área de Resources vive en su propio archivo (mismo
+principio que `packages/services`: un archivo por responsabilidad). Las
+Tools siguen el patrón `inputSchema`/`outputSchema` en Zod, `annotations`
+(`readOnlyHint`, `idempotentHint`, `openWorldHint`), y un handler que llama
+a `createContext()`, delega en `context.services.*`/`src/shared/*`, y
+devuelve tanto `content` (texto legible) como `structuredContent` (forma
+tipada). Los Resources devuelven `{ contents: [{ uri, mimeType:
+"application/json", text }] }`, y las plantillas (`ResourceTemplate`)
+además un callback `list` que enumera instancias concretas. Agregar una
+Tool o un Resource nuevo es un archivo más y una línea en el `index.ts`
+correspondiente, sin tocar los demás.
+
+### Por qué `src/shared/` y no repetir la composición en cada Tool/Resource
+
+`get_article` (Tool) y `readhub://articles/{id}` (Resource) devuelven
+exactamente la misma información del mismo artículo — ambos llaman a
+`getArticleDetail` en `src/shared/article.ts` en vez de volver a componer
+`getArticleById` + `getAuthorDisplayName` + `getViewsCount` +
+`getLikesCount` cada uno por su lado. Mismo criterio para `listAuthors`/
+`getAuthorDetail` (`src/shared/authors.ts`) y `getReadHubStats`
+(`src/shared/stats.ts`): ninguno de los dos existe todavía como Tool, pero
+viven ahí (no dentro de `resources/`) para poder reutilizarse el día que sí
+exista una.
+
+### Por qué `resources/list` no puede fallar por completo
+
+Las plantillas `readhub://articles/{id}` y `readhub://authors/{authorId}`
+enumeran instancias concretas en su callback `list` — que consulta
+Supabase. `resources/list` invoca esos callbacks junto con los Resources
+estáticos; si uno de ellos falla (p. ej. sin credenciales configuradas), el
+callback devuelve `{ resources: [] }` en vez de propagar el error, para que
+`readhub://info` y el resto de Resources que sí pueden responder sigan
+siendo listables — un problema de credenciales no debe volver invisible
+todo el servidor, mismo principio que ya aplica el contexto perezoso de las
+Tools (ver más abajo).
 
 ### Por qué el contexto se construye por-llamada, no al arrancar
 
@@ -85,10 +168,13 @@ también), no un parche puntual.
 
 ## Variables de entorno
 
-Ver `.env.example`. Solo necesarias para invocar las Tools (no para que el
-servidor arranque o para listar las Tools disponibles):
-`NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (todas las Tools) y
-`HUGGINGFACEHUB_API_TOKEN` (`semantic_search_articles`, `ask_readhub`).
+Ver `.env.example`. Solo necesarias para invocar Tools o leer Resources (no
+para que el servidor arranque, ni para `tools/list`/`resources/list` —
+`readhub://info` y `readhub://categories` funcionan incluso sin
+credenciales): `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+(todas las Tools; todos los Resources salvo `readhub://info` y
+`readhub://categories`) y `HUGGINGFACEHUB_API_TOKEN`
+(`semantic_search_articles`, `ask_readhub`).
 
 ## Integración con el monorepo
 

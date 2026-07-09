@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { McpContext } from "../context.js";
 import { getErrorMessage } from "../lib/errors.js";
-import { articleSummarySchema, toArticleSummary } from "./shared.js";
+import { articleSummarySchema, toArticleSummary } from "../shared/article.js";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
