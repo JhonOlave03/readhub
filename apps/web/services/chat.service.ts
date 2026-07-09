@@ -1,12 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createClient } from "@/lib/supabase/client"
+import { createClient } from "@readhub/database/client"
 import { vectorSearchService } from "@/services/vector-search.service"
 import { contextBuilderService } from "@/services/context-builder.service"
 import { generateCompletion } from "@/lib/ai/completion"
 import { RAG_SYSTEM_INSTRUCTIONS } from "@/lib/ai/prompts"
-import type { Database } from "@/types/database"
-import type { ChatOptions, ChatResult } from "@/types/chat"
+import type { Database } from "@readhub/types/database"
+import type { ChatOptions, ChatResult } from "@readhub/types/chat"
 
 // Único punto de entrada del asistente conversacional. Orquesta el flujo
 // RAG completo reutilizando exclusivamente los servicios ya implementados

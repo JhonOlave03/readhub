@@ -11,7 +11,7 @@ import {
   validateArticleUpload,
   type ArticleUploadFieldErrors,
 } from "@/lib/validators/article"
-import type { Article } from "@/types/article"
+import type { Article } from "@readhub/types/article"
 
 interface ArticleUploadValues {
   title: string

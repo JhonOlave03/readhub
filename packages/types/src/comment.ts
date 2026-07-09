@@ -1,4 +1,4 @@
-import type { Database } from "@/types/database";
+import type { Database } from "./database";
 
 /**
  * Corresponde a la tabla `comments`.

@@ -6,7 +6,7 @@ import { authService } from "@/services/auth.service"
 import { chatService } from "@/services/chat.service"
 import { apiError } from "@/lib/api-response"
 import { getErrorMessage } from "@/lib/utils"
-import { CHAT_QUERY_MAX_CHARS } from "@/lib/constants/ai"
+import { CHAT_QUERY_MAX_CHARS } from "@readhub/config/ai"
 
 // Único punto de entrada alcanzable desde el navegador que ejecuta
 // chat.service.ts. Ese servicio depende de ANTHROPIC_API_KEY/OPENAI_API_KEY

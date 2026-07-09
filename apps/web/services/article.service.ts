@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createClient } from "@/lib/supabase/client"
-import type { Database } from "@/types/database"
-import type { Article } from "@/types/article"
+import { createClient } from "@readhub/database/client"
+import type { Database } from "@readhub/types/database"
+import type { Article } from "@readhub/types/article"
 
 interface CreateArticleInput {
   id?: string

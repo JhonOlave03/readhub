@@ -1,7 +1,7 @@
 import {
   EMBEDDING_MODEL_DEFAULT,
   MAX_EMBEDDING_INPUT_CHARS,
-} from "@/lib/constants/ai"
+} from "@readhub/config/ai"
 
 // ============================================================================
 // Composición del texto a vectorizar

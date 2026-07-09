@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "@/types/database";
+import type { Database } from "@readhub/types/database";
 
 // Únicas rutas accesibles sin sesión activa (Flujo 1: solo la pantalla de
 // autenticación es visible antes de iniciar sesión).

@@ -5,7 +5,7 @@ import * as React from "react"
 import { articleService } from "@/services/article.service"
 import { storageService } from "@/services/storage.service"
 import { getErrorMessage } from "@/lib/utils"
-import type { Article } from "@/types/article"
+import type { Article } from "@readhub/types/article"
 
 interface ArticleListItem {
   id: string

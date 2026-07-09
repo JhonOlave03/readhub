@@ -1,4 +1,4 @@
-import { HUGGINGFACE_CHAT_MAX_TOKENS, HUGGINGFACE_CHAT_MODEL_DEFAULT } from "@/lib/constants/ai"
+import { HUGGINGFACE_CHAT_MAX_TOKENS, HUGGINGFACE_CHAT_MODEL_DEFAULT } from "@readhub/config/ai"
 
 // Único punto del proyecto que conoce la API concreta del modelo de
 // lenguaje. Mismo patrón que lib/ai/embeddings.ts para el proveedor de

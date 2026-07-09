@@ -1,4 +1,4 @@
-import type { ContextSource } from "@/types/context"
+import type { ContextSource } from "./context"
 
 // Parámetros configurables de chatService.ask. Se reenvían tal cual a
 // vector-search.service.ts / context-builder.service.ts — chat.service.ts

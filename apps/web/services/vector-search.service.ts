@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createClient } from "@/lib/supabase/client"
+import { createClient } from "@readhub/database/client"
 import { generateEmbedding } from "@/lib/ai/embeddings"
 import { articleService } from "@/services/article.service"
 import {
@@ -8,9 +8,9 @@ import {
   VECTOR_SEARCH_DEFAULT_SIMILARITY_THRESHOLD,
   VECTOR_SEARCH_DEFAULT_TOP_K,
   VECTOR_SEARCH_MAX_TOP_K,
-} from "@/lib/constants/ai"
-import type { Database } from "@/types/database"
-import type { VectorSearchOptions, VectorSearchResult } from "@/types/vector-search"
+} from "@readhub/config/ai"
+import type { Database } from "@readhub/types/database"
+import type { VectorSearchOptions, VectorSearchResult } from "@readhub/types/vector-search"
 
 // Igual que embedding.service.ts, este servicio depende de
 // OPENAI_API_KEY (a través de generateEmbedding): solo puede ejecutarse en

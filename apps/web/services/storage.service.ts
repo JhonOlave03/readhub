@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createClient } from "@/lib/supabase/client"
-import type { Database } from "@/types/database"
+import { createClient } from "@readhub/database/client"
+import type { Database } from "@readhub/types/database"
 
 // Buckets creados en supabase/migrations/20260704215056_create_storage_buckets.sql
 // (públicos, con políticas de insert/update/delete restringidas a la propia

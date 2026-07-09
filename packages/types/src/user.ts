@@ -1,4 +1,4 @@
-import type { Database } from "@/types/database";
+import type { Database } from "./database";
 
 /**
  * En la base de datos `role` es TEXT + CHECK (no un enum de Postgres), así

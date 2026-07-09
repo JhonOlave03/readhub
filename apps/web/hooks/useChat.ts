@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { getErrorMessage } from "@/lib/utils"
-import type { ChatMessage, ChatResult } from "@/types/chat"
+import type { ChatMessage, ChatResult } from "@readhub/types/chat"
 
 interface ChatApiSuccess {
   success: true

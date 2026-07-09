@@ -4,7 +4,7 @@ import { ExternalLink } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import type { ContextSource } from "@/types/context"
+import type { ContextSource } from "@readhub/types/context"
 
 interface SourcesListProps {
   sources: ContextSource[]

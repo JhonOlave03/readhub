@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import type { Database } from "@/types/database";
+import type { Database } from "@readhub/types/database";
 
 /**
  * Cliente de Supabase para uso en Server Components, Route Handlers y Server Actions.

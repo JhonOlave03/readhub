@@ -1,4 +1,4 @@
-import type { ContextSource } from "@/types/context"
+import type { ContextSource } from "@readhub/types/context"
 
 // Instrucciones del sistema para el futuro chat.service.ts (fase
 // posterior). Se centralizan aquí, no en context-builder.service.ts, para

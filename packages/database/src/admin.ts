@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
+import type { Database } from "@readhub/types/database";
 
 /**
  * Cliente de Supabase con la service role key: evade RLS por completo.

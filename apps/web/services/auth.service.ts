@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createClient } from "@/lib/supabase/client"
-import type { Database } from "@/types/database"
-import type { UserRole } from "@/types/user"
+import { createClient } from "@readhub/database/client"
+import type { Database } from "@readhub/types/database"
+import type { UserRole } from "@readhub/types/user"
 
 interface RegisterInput {
   email: string

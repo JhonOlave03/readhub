@@ -8,7 +8,7 @@ import { ChatInput } from "@/components/chat/ChatInput"
 import { LoadingMessage } from "@/components/chat/LoadingMessage"
 import { EmptyState } from "@/components/layout/EmptyState"
 import { cn } from "@/lib/utils"
-import type { ChatMessage as ChatMessageType } from "@/types/chat"
+import type { ChatMessage as ChatMessageType } from "@readhub/types/chat"
 
 interface ChatWindowProps {
   messages: ChatMessageType[]

@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { Database } from "@/types/database";
+import type { Database } from "@readhub/types/database";
 
 /**
  * Cliente de Supabase para uso en componentes de cliente (browser).

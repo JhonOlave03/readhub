@@ -5,14 +5,14 @@ import {
   CONTEXT_BUILDER_DEFAULT_MIN_SIMILARITY,
   CONTEXT_BUILDER_MIN_CONTENT_LENGTH,
   CONTEXT_BUILDER_MIN_TRUNCATED_SOURCE_CHARS,
-} from "@/lib/constants/ai"
-import type { VectorSearchResult } from "@/types/vector-search"
+} from "@readhub/config/ai"
+import type { VectorSearchResult } from "@readhub/types/vector-search"
 import type {
   BuiltContext,
   ContextBuilderOptions,
   ContextBuilderStats,
   ContextSource,
-} from "@/types/context"
+} from "@readhub/types/context"
 
 // Servicio puro: no realiza búsquedas ni llamadas a ningún proveedor (ni
 // de embeddings ni de LLM). Recibe la consulta y los documentos ya

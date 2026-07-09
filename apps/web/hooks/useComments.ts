@@ -5,7 +5,7 @@ import * as React from "react"
 import { commentService } from "@/services/comment.service"
 import { articleService } from "@/services/article.service"
 import { getErrorMessage } from "@/lib/utils"
-import type { Comment } from "@/types/comment"
+import type { Comment } from "@readhub/types/comment"
 
 interface CommentItem {
   id: string

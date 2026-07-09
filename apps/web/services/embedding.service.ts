@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createAdminClient } from "@/lib/supabase/admin"
+import { createAdminClient } from "@readhub/database/admin"
 import { storageService } from "@/services/storage.service"
 import { buildEmbeddingText, generateEmbedding } from "@/lib/ai/embeddings"
 import { extractPlainText } from "@/lib/ai/document-extraction"
-import { EMBEDDING_DIMENSIONS } from "@/lib/constants/ai"
-import type { Database } from "@/types/database"
+import { EMBEDDING_DIMENSIONS } from "@readhub/config/ai"
+import type { Database } from "@readhub/types/database"
 
 interface ArticleEmbeddingResult {
   articleId: string
@@ -17,7 +17,7 @@ interface ArticleEmbeddingResult {
 // a diferencia del resto de services/*.ts (que por defecto usan el cliente
 // de navegador para que Hooks y Route Handlers compartan la misma lógica),
 // aquí el cliente por defecto es el admin/service-role
-// (@/lib/supabase/admin), porque `article_embeddings` no tiene políticas
+// (@readhub/database/admin), porque `article_embeddings` no tiene políticas
 // RLS de escritura para anon/authenticated (ver
 // supabase/migrations/20260708120020_create_article_embeddings_policies.sql)
 // y porque debe poder leer también artículos privados (is_public = false),

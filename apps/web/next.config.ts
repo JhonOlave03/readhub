@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   // a partir de otro lockfile que pueda existir más arriba en el
   // filesystem del usuario (fuera de este proyecto).
   outputFileTracingRoot: path.join(__dirname, "../.."),
+  // Paquetes internos del monorepo (packages/*): se distribuyen como
+  // TypeScript fuente sin build propio, así que Next.js debe compilarlos
+  // igual que al código de esta app (mismo mecanismo que ya usa para
+  // cualquier archivo .ts/.tsx local).
+  transpilePackages: ["@readhub/types", "@readhub/config", "@readhub/database"],
   // mammoth/unpdf (lib/ai/document-extraction.ts, usadas por
   // services/embedding.service.ts) son paquetes exclusivos de servidor con
   // dependencias nativas/opcionales (p. ej. @napi-rs/canvas de unpdf, no

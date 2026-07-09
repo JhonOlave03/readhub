@@ -6,7 +6,7 @@ import { AlertCircle, Bot, User as UserIcon } from "lucide-react"
 import { SourcesList } from "@/components/chat/SourcesList"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import type { ChatMessage as ChatMessageType } from "@/types/chat"
+import type { ChatMessage as ChatMessageType } from "@readhub/types/chat"
 
 const REVEAL_DURATION_MS = 700
 const REVEAL_TICK_MS = 16

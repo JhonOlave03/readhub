@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { createClient } from "@/lib/supabase/client"
-import type { Database } from "@/types/database"
-import type { Comment } from "@/types/comment"
+import { createClient } from "@readhub/database/client"
+import type { Database } from "@readhub/types/database"
+import type { Comment } from "@readhub/types/comment"
 
 // Cada función acepta un cliente de Supabase ya instanciado (por defecto el
 // de navegador, usado por los Hooks) para poder reutilizarse también desde
