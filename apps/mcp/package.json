@@ -5,14 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsup",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0"
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@readhub/database": "*",
+    "@readhub/services": "*",
+    "@readhub/shared": "*",
+    "@readhub/types": "*",
+    "@supabase/supabase-js": "^2.110.0"
   },
   "devDependencies": {
+    "tsup": "^8.5.1",
     "tsx": "^4.19.0"
   }
 }
