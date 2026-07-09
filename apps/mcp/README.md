@@ -3,11 +3,13 @@
 Servidor MCP (Model Context Protocol) de ReadHub, construido sobre el SDK
 oficial [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk).
 
-El servidor expone 5 Tools, 7 Resources (5 URIs fijas + 2 templates) y 5
+El servidor expone 10 Tools, 7 Resources (5 URIs fijas + 2 templates) y 5
 Prompts sobre ReadHub, todos reutilizando la lógica de negocio ya existente
-en `packages/services` — ninguno reimplementa nada.
+en `packages/services`/`packages/ai` — ninguno reimplementa nada.
 
 ## Tools implementadas
+
+### Consulta de información
 
 | Tool | Descripción | Servicio reutilizado |
 |---|---|---|
@@ -21,6 +23,21 @@ en `packages/services` — ninguno reimplementa nada.
 significado) son deliberadamente dos Tools separadas: la primera no toca la
 base de datos vectorial, la segunda sí — un cliente MCP puede elegir cuál
 necesita según si busca una palabra exacta o un concepto.
+
+### Análisis avanzado
+
+| Tool | Descripción | Reutiliza |
+|---|---|---|
+| `analyze_article_similarity` | Compara un conjunto de 2 a 8 artículos y calcula una matriz de similitud/relación entre ellos ("muy_similar"/"relacionado"/"distinto"). Cubre a la vez "comparar múltiples artículos" y "detectar similitudes y diferencias" — son la misma computación. | `vectorSearchService.searchArticles` (vía `computeSimilarityMatrix`) |
+| `find_related_articles` | Dado un artículo, encuentra otros del corpus completo semánticamente relacionados ("más como este"). | `vectorSearchService.searchArticles` |
+| `extract_main_themes` | Identifica 3-8 temas que atraviesan un conjunto de artículos (1 a 10), citando en cuáles aparece cada uno. | `generateCompletion` (`@readhub/ai`, vía `getArticleContent`) |
+| `generate_global_summary` | Sintetiza un resumen global de 1-2 párrafos que conecta las ideas de varios artículos (no un resumen por artículo — para eso está el Prompt `summarize_article`). | `generateCompletion` (`@readhub/ai`) |
+| `build_research_context` | Recupera y cura las fuentes más relevantes de ReadHub para un tema de investigación (búsqueda + selección/presupuesto), sin generar una respuesta final — expone el paso intermedio del pipeline RAG que `ask_readhub` normalmente completa hasta el final. | `vectorSearchService.searchArticles` + `contextBuilderService.buildContext` (`@readhub/ai`) |
+
+Ver "Cómo se construyeron sin duplicar lógica" más abajo para el detalle
+técnico de cómo cada una reutiliza infraestructura ya existente (incluida
+la búsqueda semántica) sin agregar ninguna consulta nueva a Supabase ni
+ninguna lógica de negocio nueva.
 
 ## Resources implementados
 
@@ -103,6 +120,49 @@ reimplemente.
 bloques `resource` separados — la lógica de "comparar" en sí queda para el
 modelo, no hay una función `compareArticles` en `src/shared/`.
 
+## Cómo se construyeron las 5 Tools de análisis avanzado sin duplicar lógica
+
+Ninguna de las 5 agrega una consulta nueva a Supabase ni una llamada nueva
+al proveedor de IA que no existiera ya — todas recomponen piezas que
+`vectorSearchService`/`chatService`/`contextBuilderService` ya exponían por
+separado, expuestas ahora también a través de `context.ai`
+(`src/context.ts`):
+
+- **No existe un servicio "obtener el contenido indexado de un artículo
+  conocido"** (`vectorSearchService` solo busca *por consulta*, no *por
+  id*). `getArticleContent` (`src/shared/article.ts`) resuelve esto
+  reutilizando `vectorSearchService.searchArticles` con el propio título
+  del artículo como consulta y `similarityThreshold: -1` (acepta
+  cualquier resultado), quedándose con el resultado cuyo `articleId`
+  coincide — el mismo mecanismo que ya usan `search_articles` y
+  `semantic_search_articles`, aplicado con el título del artículo en vez
+  del texto de un usuario. Si el artículo no está indexado (ver "Known
+  data gap" en `CLAUDE.md` — varios artículos sembrados nunca tuvieron un
+  documento real en Storage) o el proveedor de embeddings falla, degrada
+  a título+resumen en vez de propagar el error.
+- **No existe un servicio "comparar dos embeddings"**. `computeSimilarityMatrix`
+  (`src/shared/similarity.ts`) reutiliza el mismo mecanismo de arriba para
+  cada artículo del conjunto, conservando las puntuaciones de similitud
+  hacia los demás artículos del conjunto — usado por
+  `analyze_article_similarity` (matriz completa) y, de forma más simple,
+  por `find_related_articles` (ranking contra todo el corpus).
+- **`extract_main_themes` y `generate_global_summary`** no llaman a
+  `chatService.ask` (que además dispararía una búsqueda semántica nueva a
+  partir del texto de la instrucción, no de los artículos ya elegidos por
+  quien llama) — llaman directamente a `generateCompletion`
+  (`@readhub/ai/completion`, expuesto vía `context.ai`), el mismo
+  primitivo de bajo nivel que `chatService.ask` ya usa internamente, con
+  un prompt de sistema propio para cada tarea (no `RAG_SYSTEM_INSTRUCTIONS`,
+  que es específico de preguntas-y-respuestas con citas).
+- **`build_research_context`** expone el paso intermedio del pipeline RAG:
+  `vectorSearchService.searchArticles` + `contextBuilderService.buildContext`
+  (`@readhub/ai/context-builder.service`, también vía `context.ai`) — las
+  dos piezas que `chatService.ask` ya combina internamente antes de
+  generar una respuesta — sin el paso final de generación. Es la
+  diferencia con `ask_readhub`: esta Tool entrega fuentes ya
+  seleccionadas y citables para que quien investiga razone por su cuenta,
+  en vez de comprometerse a una respuesta ya sintetizada.
+
 ## Estructura
 
 ```
@@ -114,26 +174,36 @@ src/
   server.ts        # createServer(): instancia McpServer y pasa la fábrica
                    # de contexto (createMcpContext, sin invocar) a los tres
                    # registradores de abajo.
-  context.ts        # createMcpContext(): construye el cliente Supabase admin
-                   # y expone los 7 servicios de @readhub/services + el
-                   # validador de @readhub/shared. Se invoca por Tool call,
-                   # no al arrancar el servidor.
+  context.ts        # createMcpContext(): construye el cliente Supabase admin,
+                   # expone los 7 servicios de @readhub/services, el
+                   # validador de @readhub/shared, y (context.ai)
+                   # generateCompletion + contextBuilderService.buildContext
+                   # de @readhub/ai. Se invoca por Tool call, no al
+                   # arrancar el servidor.
   lib/errors.ts      # getErrorMessage local (no compartida — ver más abajo)
   shared/
     article.ts          # toArticleSummary/getArticleDetail/
-                       # toEmbeddedArticleResource — usados por Tools,
+                       # toEmbeddedArticleResource/getArticleContent/
+                       # formatArticlesForAnalysis — usados por Tools,
                        # Resources Y Prompts de artículos (ninguno vuelve
                        # a componer estos campos por su cuenta)
     authors.ts           # listAuthors/getAuthorDetail — usados solo por
                        # Resources (no hay Tool ni Prompt de autores todavía)
     stats.ts              # getReadHubStats — usado por el Resource de stats
+    similarity.ts          # computeSimilarityMatrix — usado por
+                       # analyze_article_similarity y find_related_articles
   tools/
-    index.ts          # registerTools(server, createContext) — registra las 5
+    index.ts          # registerTools(server, createContext) — registra las 10
     list-articles.ts
     get-article.ts
     search-articles.ts
     semantic-search-articles.ts
     ask-readhub.ts
+    analyze-article-similarity.ts
+    find-related-articles.ts
+    extract-main-themes.ts
+    generate-global-summary.ts
+    build-research-context.ts
   resources/
     index.ts            # registerResources(server, createContext) — registra las 5 áreas
     info.ts
@@ -226,11 +296,13 @@ credenciales): `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
 
 ## Integración con el monorepo
 
-Depende de `@readhub/config`, `@readhub/database`, `@readhub/services`,
-`@readhub/shared` y `@readhub/types` — no de `@readhub/ai` directamente
-(llega transitivamente vía `@readhub/services`). No importa nada de
-`apps/web`, ni al revés: ambas apps son consumidoras independientes de los
-mismos `packages/*`.
+Depende de `@readhub/ai`, `@readhub/config`, `@readhub/database`,
+`@readhub/services`, `@readhub/shared` y `@readhub/types`. `@readhub/ai`
+pasó a ser dependencia directa en la fase de análisis avanzado (antes
+llegaba solo transitivamente vía `@readhub/services`): `context.ts` ahora
+importa `generateCompletion` y `contextBuilderService` directamente para
+exponerlos vía `context.ai`. No importa nada de `apps/web`, ni al revés:
+ambas apps son consumidoras independientes de los mismos `packages/*`.
 
 `lib/errors.ts` es deliberadamente una utilidad local, no una extracción a
 `packages/shared`: es formateo genérico de errores para los handlers de

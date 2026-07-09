@@ -13,12 +13,23 @@ import { chatService } from "@readhub/services/chat.service";
 
 import { validateArticleUpload } from "@readhub/shared/validators/article";
 
-// Contexto compartido que las futuras Tools/Resources/Prompts recibirán
-// para acceder a la lógica de negocio existente de ReadHub, sin
-// reimplementarla (ver services/*.ts en apps/web para el mismo patrón de
-// cliente Supabase inyectable). El servidor MCP no tiene una sesión de
-// navegador que reenviar como los Route Handlers, así que usa siempre el
-// cliente admin (service role) — mismo criterio que embedding.service.ts.
+// generateCompletion y contextBuilderService.buildContext son las dos
+// piezas que chatService.ask ya combina internamente (búsqueda + contexto
+// + generación). Se exponen aquí sueltas para que Tools de análisis
+// avanzado (comparar/temas/resumen global/contexto de investigación)
+// puedan reutilizar cada pieza por separado — p. ej. construir contexto
+// citable SIN generar una respuesta final, o generar una síntesis sobre un
+// conjunto de artículos elegido a mano en vez de sobre resultados de
+// búsqueda — sin reimplementar ninguna de las dos.
+import { generateCompletion } from "@readhub/ai/completion";
+import { contextBuilderService } from "@readhub/ai/context-builder.service";
+
+// Contexto compartido que las Tools/Resources/Prompts reciben para acceder
+// a la lógica de negocio existente de ReadHub, sin reimplementarla (ver
+// services/*.ts en apps/web para el mismo patrón de cliente Supabase
+// inyectable). El servidor MCP no tiene una sesión de navegador que
+// reenviar como los Route Handlers, así que usa siempre el cliente admin
+// (service role) — mismo criterio que embedding.service.ts.
 interface McpContext {
   supabase: SupabaseClient<Database>;
   services: {
@@ -33,14 +44,17 @@ interface McpContext {
   validators: {
     article: typeof validateArticleUpload;
   };
+  ai: {
+    generateCompletion: typeof generateCompletion;
+    buildContext: typeof contextBuilderService.buildContext;
+  };
 }
 
-// Deliberadamente no se invoca en esta fase (ni desde server.ts ni desde
-// ningún otro módulo): construir el cliente admin requiere
-// NEXT_PUBLIC_SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY, que esta app todavía
-// no tiene configurados, y esta fase no debe acceder a Supabase — solo
-// dejar probado que los módulos compartidos se importan y empaquetan
-// correctamente. Las futuras Tools llamarán a esta función bajo demanda.
+// createMcpContext() construye el cliente admin bajo demanda (requiere
+// NEXT_PUBLIC_SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY) — nunca se invoca al
+// arrancar el servidor ni al registrar capacidades, solo dentro de un
+// handler de Tool/Resource/Prompt cuando el cliente MCP efectivamente lo
+// llama (ver server.ts).
 function createMcpContext(): McpContext {
   return {
     supabase: createAdminClient(),
@@ -55,6 +69,10 @@ function createMcpContext(): McpContext {
     },
     validators: {
       article: validateArticleUpload,
+    },
+    ai: {
+      generateCompletion,
+      buildContext: contextBuilderService.buildContext,
     },
   };
 }

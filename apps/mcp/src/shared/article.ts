@@ -114,11 +114,80 @@ function toEmbeddedArticleResource(article: ArticleDetail) {
   };
 }
 
+interface ArticleContent {
+  id: string;
+  title: string;
+  content: string;
+  // true si `content` viene del fragmento ya indexado en
+  // article_embeddings (más rico: título+resumen+documento, ver
+  // buildEmbeddingText en packages/ai/src/embeddings.ts); false si el
+  // artículo no está indexado y se usó título+resumen como resguardo (ver
+  // "Known data gap" en CLAUDE.md — varios artículos sembrados nunca
+  // tuvieron un documento real en Storage).
+  indexed: boolean;
+}
+
+// Usado por las Tools de análisis avanzado (extract_main_themes,
+// generate_global_summary, analyze_article_similarity) para obtener texto
+// real sobre el que razonar. No existe un servicio "getEmbeddingByArticleId"
+// que devuelva el fragmento indexado de un artículo conocido — se reutiliza
+// vectorSearchService.searchArticles (ya existente) con el propio título
+// del artículo como consulta, aceptando cualquier similitud
+// (similarityThreshold: -1), y se toma el resultado cuyo articleId
+// coincide. Es una reutilización, no una consulta nueva: es exactamente el
+// mismo mecanismo que ya usan search_articles y semantic_search_articles,
+// aplicado con el título del propio artículo en vez del texto de un
+// usuario.
+async function getArticleContent(
+  id: string,
+  context: McpContext
+): Promise<ArticleContent | null> {
+  const article = await getArticleDetail(id, context);
+  if (!article) return null;
+
+  try {
+    const matches = await context.services.vectorSearch.searchArticles(
+      article.title,
+      { topK: 5, similarityThreshold: -1 },
+      context.supabase
+    );
+    const own = matches.find((match) => match.articleId === id);
+    if (own) {
+      return { id: article.id, title: article.title, content: own.content, indexed: true };
+    }
+  } catch {
+    // Sin HUGGINGFACEHUB_API_TOKEN configurada, o el proveedor de
+    // embeddings falla: se degrada al resguardo de abajo en vez de
+    // propagar el error — el título/resumen siguen siendo información
+    // válida para el análisis, solo más limitada.
+  }
+
+  const fallbackContent =
+    [article.title, article.summary].filter(Boolean).join(": ") || article.title;
+  return { id: article.id, title: article.title, content: fallbackContent, indexed: false };
+}
+
+// Usado por extract_main_themes y generate_global_summary (ambas llaman a
+// getArticleContent para cada artículo del conjunto y necesitan la misma
+// forma de convertirlo en texto numerado para generateCompletion) — se
+// centraliza aquí para que ninguna de las dos vuelva a escribir este
+// formato por su cuenta.
+function formatArticlesForAnalysis(articles: ArticleContent[]): string {
+  return articles
+    .map(
+      (article, index) =>
+        `[Artículo ${index + 1}] ${article.title}\n${article.content}`
+    )
+    .join("\n\n---\n\n");
+}
+
 export {
   articleSummarySchema,
   toArticleSummary,
   articleDetailSchema,
   getArticleDetail,
   toEmbeddedArticleResource,
+  getArticleContent,
+  formatArticlesForAnalysis,
 };
-export type { ArticleSummary, ArticleDetail };
+export type { ArticleSummary, ArticleDetail, ArticleContent };
