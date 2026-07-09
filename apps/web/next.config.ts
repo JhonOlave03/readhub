@@ -1,6 +1,12 @@
+import path from "path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Monorepo: fija la raíz de rastreo de archivos a la raíz del repo
+  // (dos niveles arriba de apps/web) para que Next.js no intente inferirla
+  // a partir de otro lockfile que pueda existir más arriba en el
+  // filesystem del usuario (fuera de este proyecto).
+  outputFileTracingRoot: path.join(__dirname, "../.."),
   // mammoth/unpdf (lib/ai/document-extraction.ts, usadas por
   // services/embedding.service.ts) son paquetes exclusivos de servidor con
   // dependencias nativas/opcionales (p. ej. @napi-rs/canvas de unpdf, no
