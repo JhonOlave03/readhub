@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
     "@readhub/config",
     "@readhub/database",
     "@readhub/ai",
+    "@readhub/services",
   ],
   // mammoth/unpdf (lib/ai/document-extraction.ts, usadas por
   // services/embedding.service.ts) son paquetes exclusivos de servidor con

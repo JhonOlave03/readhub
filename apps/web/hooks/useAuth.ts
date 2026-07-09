@@ -7,7 +7,7 @@ import {
   type AuthUser,
   type LoginInput,
   type RegisterInput,
-} from "@/services/auth.service"
+} from "@readhub/services/auth.service"
 import { getErrorMessage } from "@/lib/utils"
 
 // Supabase Auth devuelve sus mensajes de error en inglés; se traducen los

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { articleService } from "@/services/article.service"
+import { articleService } from "@readhub/services/article.service"
 import { getErrorMessage } from "@/lib/utils"
 
 function useLikes(articleId: string | null) {

@@ -1,0 +1,18 @@
+{
+  "name": "@readhub/services",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@readhub/ai": "*",
+    "@readhub/config": "*",
+    "@readhub/database": "*",
+    "@readhub/types": "*",
+    "@supabase/supabase-js": "^2.110.0"
+  }
+}

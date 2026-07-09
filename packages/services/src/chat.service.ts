@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { createClient } from "@readhub/database/client"
-import { vectorSearchService } from "@/services/vector-search.service"
+import { vectorSearchService } from "./vector-search.service"
 import { contextBuilderService } from "@readhub/ai/context-builder.service"
 import { generateCompletion } from "@readhub/ai/completion"
 import { RAG_SYSTEM_INSTRUCTIONS } from "@readhub/ai/prompts"

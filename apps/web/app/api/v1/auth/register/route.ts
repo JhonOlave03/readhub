@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
-import { authService } from "@/services/auth.service"
+import { authService } from "@readhub/services/auth.service"
 import { apiError } from "@/lib/api-response"
 import { getErrorMessage } from "@/lib/utils"
 

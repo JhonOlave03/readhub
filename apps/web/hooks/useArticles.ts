@@ -2,8 +2,8 @@
 
 import * as React from "react"
 
-import { articleService } from "@/services/article.service"
-import { storageService } from "@/services/storage.service"
+import { articleService } from "@readhub/services/article.service"
+import { storageService } from "@readhub/services/storage.service"
 import { getErrorMessage } from "@/lib/utils"
 import type { Article } from "@readhub/types/article"
 

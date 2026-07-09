@@ -2,9 +2,9 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
-import { articleService } from "@/services/article.service"
-import { authService } from "@/services/auth.service"
-import { embeddingService } from "@/services/embedding.service"
+import { articleService } from "@readhub/services/article.service"
+import { authService } from "@readhub/services/auth.service"
+import { embeddingService } from "@readhub/services/embedding.service"
 import { apiError } from "@/lib/api-response"
 import { getErrorMessage } from "@/lib/utils"
 

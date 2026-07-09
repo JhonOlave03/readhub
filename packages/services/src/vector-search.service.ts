@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { createClient } from "@readhub/database/client"
 import { generateEmbedding } from "@readhub/ai/embeddings"
-import { articleService } from "@/services/article.service"
+import { articleService } from "./article.service"
 import {
   EMBEDDING_DIMENSIONS,
   VECTOR_SEARCH_DEFAULT_SIMILARITY_THRESHOLD,
