@@ -8,7 +8,7 @@ import { authService } from "@readhub/services/auth.service"
 import { embeddingService } from "@readhub/services/embedding.service"
 import { apiError } from "@/lib/api-response"
 import { getErrorMessage } from "@/lib/utils"
-import { validateArticleUpload } from "@/lib/validators/article"
+import { validateArticleUpload } from "@readhub/shared/validators/article"
 
 export async function GET() {
   const supabase = await createClient()

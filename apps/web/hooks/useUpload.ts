@@ -10,7 +10,7 @@ import { getErrorMessage } from "@/lib/utils"
 import {
   validateArticleUpload,
   type ArticleUploadFieldErrors,
-} from "@/lib/validators/article"
+} from "@readhub/shared/validators/article"
 import type { Article } from "@readhub/types/article"
 
 interface ArticleUploadValues {
