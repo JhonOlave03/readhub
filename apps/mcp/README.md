@@ -3,10 +3,9 @@
 Servidor MCP (Model Context Protocol) de ReadHub, construido sobre el SDK
 oficial [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk).
 
-El servidor expone 5 Tools y 7 Resources (5 URIs fijas + 2 templates) de
-consulta de información sobre ReadHub, todos reutilizando la lógica de
-negocio ya existente en `packages/services` — ninguno reimplementa nada.
-Prompts sigue reservado, sin implementar.
+El servidor expone 5 Tools, 7 Resources (5 URIs fijas + 2 templates) y 5
+Prompts sobre ReadHub, todos reutilizando la lógica de negocio ya existente
+en `packages/services` — ninguno reimplementa nada.
 
 ## Tools implementadas
 
@@ -67,6 +66,43 @@ existente—, el Resource está registrado y devuelve `{ categories: [], note:
 columna en el futuro solo implique cambiar el cuerpo de
 `resources/categories.ts`, no su registro ni su URI.
 
+## Prompts implementados
+
+| Prompt | Argumentos | Propósito |
+|---|---|---|
+| `summarize_article` | `articleId` | Resumir un artículo en un máximo de 5 puntos clave. |
+| `explain_article` | `articleId`, `audience?` | Explicar un artículo de forma didáctica, opcionalmente adaptada a un público (p. ej. "principiante"). |
+| `compare_articles` | `articleIdA`, `articleIdB` | Comparar y contrastar dos artículos. |
+| `generate_questions` | `articleId`, `count?` (1-10, por defecto 5) | Generar preguntas de comprensión sobre un artículo. |
+| `extract_key_concepts` | `articleId` | Extraer los conceptos/términos clave de un artículo con definición breve. |
+
+Nota de terminología: el enunciado de esta fase los llamaba "Skills", pero
+en el protocolo MCP no existe ese primitivo — es el nombre de producto para
+lo que MCP formaliza como **Prompts**, el tercer primitivo del servidor
+junto a Tools y Resources (no confundir con el concepto, no relacionado, de
+"Skills" de Claude Code).
+
+### Cómo obtienen contenido sin duplicar Tools ni el pipeline RAG
+
+Cada Prompt llama a `getArticleDetail` (`src/shared/article.ts`) — la misma
+función que ya usan la Tool `get_article` y el Resource
+`readhub://articles/{id}` — y lo **embebe como contenido `resource`** del
+mensaje devuelto (`toEmbeddedArticleResource`, también en `src/shared/
+article.ts`), en vez de volver a serializarlo o de intentar obtener el
+texto completo del documento (no existe un servicio para eso fuera de la
+indexación de embeddings). El texto de instrucción de cada Prompt le indica
+además explícitamente al modelo que, si el título/resumen ya incluidos no
+alcanzan, use la Tool `semantic_search_articles` (o el Resource del
+artículo) para profundizar — así es como estos Prompts "reutilizan el
+sistema RAG existente cuando es necesario": delegando la recuperación más
+profunda en la infraestructura que ya existe, en vez de que el Prompt la
+reimplemente.
+
+`compare_articles` es el único caso con dos artículos: llama a
+`getArticleDetail` dos veces (`Promise.all`) y embebe ambos como dos
+bloques `resource` separados — la lógica de "comparar" en sí queda para el
+modelo, no hay una función `compareArticles` en `src/shared/`.
+
 ## Estructura
 
 ```
@@ -84,11 +120,12 @@ src/
                    # no al arrancar el servidor.
   lib/errors.ts      # getErrorMessage local (no compartida — ver más abajo)
   shared/
-    article.ts          # toArticleSummary/getArticleDetail — usados por
-                       # Tools Y Resources de artículos (ninguno de los
-                       # dos vuelve a componer estos campos por su cuenta)
+    article.ts          # toArticleSummary/getArticleDetail/
+                       # toEmbeddedArticleResource — usados por Tools,
+                       # Resources Y Prompts de artículos (ninguno vuelve
+                       # a componer estos campos por su cuenta)
     authors.ts           # listAuthors/getAuthorDetail — usados solo por
-                       # Resources (no hay Tool de autores todavía)
+                       # Resources (no hay Tool ni Prompt de autores todavía)
     stats.ts              # getReadHubStats — usado por el Resource de stats
   tools/
     index.ts          # registerTools(server, createContext) — registra las 5
@@ -104,32 +141,43 @@ src/
     authors.ts             # colección + template readhub://authors/{authorId}
     categories.ts
     stats.ts
-  prompts/index.ts      # registerPrompts(server, createContext) — no-op reservado
+  prompts/
+    index.ts            # registerPrompts(server, createContext) — registra los 5
+    summarize-article.ts
+    explain-article.ts
+    compare-articles.ts
+    generate-questions.ts
+    extract-key-concepts.ts
 ```
 
-Cada Tool y cada área de Resources vive en su propio archivo (mismo
-principio que `packages/services`: un archivo por responsabilidad). Las
-Tools siguen el patrón `inputSchema`/`outputSchema` en Zod, `annotations`
-(`readOnlyHint`, `idempotentHint`, `openWorldHint`), y un handler que llama
-a `createContext()`, delega en `context.services.*`/`src/shared/*`, y
+Cada Tool, cada área de Resources y cada Prompt vive en su propio archivo
+(mismo principio que `packages/services`: un archivo por responsabilidad).
+Las Tools siguen el patrón `inputSchema`/`outputSchema` en Zod,
+`annotations` (`readOnlyHint`, `idempotentHint`, `openWorldHint`), y un
+handler que llama a `createContext()`, delega en
+`context.services.*`/`src/shared/*`, y
 devuelve tanto `content` (texto legible) como `structuredContent` (forma
 tipada). Los Resources devuelven `{ contents: [{ uri, mimeType:
 "application/json", text }] }`, y las plantillas (`ResourceTemplate`)
-además un callback `list` que enumera instancias concretas. Agregar una
-Tool o un Resource nuevo es un archivo más y una línea en el `index.ts`
-correspondiente, sin tocar los demás.
+además un callback `list` que enumera instancias concretas. Los Prompts
+siguen el patrón `argsSchema` en Zod (siempre `z.string()` — a diferencia
+de las Tools, los argumentos de un Prompt llegan como string por el
+protocolo) y devuelven `{ description?, messages: [...] }`, donde cada
+mensaje puede ser texto o un `resource` embebido (ver más abajo). Agregar
+una Tool, un Resource o un Prompt nuevo es un archivo más y una línea en el
+`index.ts` correspondiente, sin tocar los demás.
 
-### Por qué `src/shared/` y no repetir la composición en cada Tool/Resource
+### Por qué `src/shared/` y no repetir la composición en cada Tool/Resource/Prompt
 
-`get_article` (Tool) y `readhub://articles/{id}` (Resource) devuelven
-exactamente la misma información del mismo artículo — ambos llaman a
-`getArticleDetail` en `src/shared/article.ts` en vez de volver a componer
-`getArticleById` + `getAuthorDisplayName` + `getViewsCount` +
-`getLikesCount` cada uno por su lado. Mismo criterio para `listAuthors`/
-`getAuthorDetail` (`src/shared/authors.ts`) y `getReadHubStats`
-(`src/shared/stats.ts`): ninguno de los dos existe todavía como Tool, pero
-viven ahí (no dentro de `resources/`) para poder reutilizarse el día que sí
-exista una.
+`get_article` (Tool), `readhub://articles/{id}` (Resource) y los 5 Prompts
+devuelven/embeben exactamente la misma información del mismo artículo —
+todos llaman a `getArticleDetail` en `src/shared/article.ts` en vez de
+volver a componer `getArticleById` + `getAuthorDisplayName` +
+`getViewsCount` + `getLikesCount` cada uno por su lado. Mismo criterio para
+`listAuthors`/`getAuthorDetail` (`src/shared/authors.ts`) y
+`getReadHubStats` (`src/shared/stats.ts`): ninguno de los dos existe
+todavía como Tool ni Prompt, pero viven en `src/shared/` (no dentro de
+`resources/`) para poder reutilizarse el día que sí exista una.
 
 ### Por qué `resources/list` no puede fallar por completo
 

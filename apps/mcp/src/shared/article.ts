@@ -96,10 +96,29 @@ async function getArticleDetail(
   };
 }
 
+// Usado por los Prompts (src/prompts/*): embebe el detalle de un artículo
+// como contenido `resource` dentro de un mensaje, en vez de que cada Prompt
+// vuelva a serializar el artículo por su cuenta o de que el Prompt intente
+// reobtener el contenido completo del documento (no existe un servicio
+// dedicado para eso fuera de la indexación de embeddings) — el mismo
+// getArticleDetail ya reutilizado por la Tool get_article y el Resource
+// readhub://articles/{id} es también la fuente de verdad aquí.
+function toEmbeddedArticleResource(article: ArticleDetail) {
+  return {
+    type: "resource" as const,
+    resource: {
+      uri: `readhub://articles/${article.id}`,
+      mimeType: "application/json",
+      text: JSON.stringify(article, null, 2),
+    },
+  };
+}
+
 export {
   articleSummarySchema,
   toArticleSummary,
   articleDetailSchema,
   getArticleDetail,
+  toEmbeddedArticleResource,
 };
 export type { ArticleSummary, ArticleDetail };
