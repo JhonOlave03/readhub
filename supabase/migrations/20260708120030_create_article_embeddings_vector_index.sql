@@ -1,0 +1,31 @@
+-- ============================================================================
+-- Índice vectorial especializado — article_embeddings.embedding
+-- ============================================================================
+-- Decisión: HNSW en lugar de IVFFlat.
+--   - IVFFlat necesita datos representativos ya cargados en el momento de
+--     crear el índice para calcular sus "lists" (clusters); construido sobre
+--     una tabla vacía (como es el caso aquí: esta fase no inserta ningún
+--     embedding real) su calidad de recuperación se degrada y typicamente
+--     requiere recrearse tras la carga inicial de datos.
+--   - HNSW no depende de datos preexistentes para construirse: se puebla de
+--     forma incremental a medida que se insertan filas, por lo que puede
+--     crearse ahora, en fase de infraestructura, y seguir siendo válido
+--     cuando los Services de indexación empiecen a escribir embeddings.
+--   - Para el volumen esperado de ReadHub (artículos de una plataforma de
+--     publicación, no un dataset masivo), HNSW ofrece mejor recall/latencia
+--     que IVFFlat sin necesitar recalibrar "lists" a medida que crece la
+--     tabla.
+--
+-- Operador: vector_cosine_ops (distancia coseno, `<=>`) — es la métrica
+-- estándar para embeddings de texto de los proveedores más comunes
+-- (OpenAI, Voyage, etc.), consistente con la función de búsqueda de la
+-- siguiente migración.
+--
+-- Parámetros (m, ef_construction): se dejan en los valores por defecto de
+-- pgvector (m = 16, ef_construction = 64). Son un punto de partida razonable
+-- para el volumen inicial del proyecto; ajustarlos requiere solo recrear el
+-- índice (no un cambio de esquema), por lo que se deja para cuando haya
+-- datos reales y métricas de consulta que justifiquen el tuning.
+create index article_embeddings_embedding_hnsw_idx
+  on public.article_embeddings
+  using hnsw (embedding vector_cosine_ops);

@@ -1,0 +1,14 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // mammoth/unpdf (lib/ai/document-extraction.ts, usadas por
+  // services/embedding.service.ts) son paquetes exclusivos de servidor con
+  // dependencias nativas/opcionales (p. ej. @napi-rs/canvas de unpdf, no
+  // usada por extractText pero presente en su grafo de módulos). Se marcan
+  // como externas para que el bundler de servidor no intente
+  // empaquetarlas/analizarlas estáticamente, evitando fallos de build por
+  // binarios nativos que no aplican a esta ruta de código.
+  serverExternalPackages: ["mammoth", "unpdf"],
+};
+
+export default nextConfig;

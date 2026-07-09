@@ -1,0 +1,15 @@
+-- ============================================================================
+-- Corrección: mover la extensión "vector" a extensions
+-- ============================================================================
+-- enable_pgvector.sql instaló "vector" sin especificar schema, quedando en
+-- `public` — inconsistente con el resto de extensiones del proyecto
+-- (pgcrypto, uuid-ossp ya viven en `extensions`, ver
+-- supabase/config.toml: extra_search_path = ["public", "extensions"]).
+--
+-- Detectado por el advisor de seguridad de Supabase (lint
+-- "extension_in_public") durante la validación de la fase de integración
+-- final del laboratorio. Mover una extensión de schema no la reinstala ni
+-- afecta las columnas que ya usan el tipo `vector` (se referencian por OID
+-- interno, no por nombre calificado), así que article_embeddings.embedding
+-- sigue funcionando sin cambios.
+alter extension vector set schema extensions;

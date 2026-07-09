@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"C:\\\\Users\\\\jhono\\\\OneDrive\\\\Documents\\\\learning_py\\\\readhub\" && mv ReadHub.md ../ReadHub.md.bak && ls -la)",
+      "Bash(npx --yes shadcn@latest init -y --force -t next -b radix)",
+      "Bash(npx --yes shadcn@latest init -y --force -t next -b radix -p base-nova)",
+      "Bash(npx --yes shadcn@latest init -y --force -t next -b radix -p nova)",
+      "Bash(npm install *)",
+      "Bash(npx --yes supabase --version)",
+      "Bash(npx --yes supabase init --with-vscode-settings=false)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(docker --version)",
+      "PowerShell(Start-Process \"C:\\\\Program Files\\\\Docker\\\\Docker\\\\Docker Desktop.exe\")",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__list_projects",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__list_organizations",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__get_cost",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__confirm_cost",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__create_project",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__apply_migration",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__execute_sql",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__list_tables",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__get_advisors",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__list_migrations",
+      "Bash(mv 20260701100000_enable_extensions.sql 20260702194352_enable_extensions.sql)",
+      "Bash(mv 20260701100001_create_profiles.sql 20260702194402_create_profiles.sql)",
+      "Bash(mv 20260701100002_create_articles.sql 20260702194409_create_articles.sql)",
+      "Bash(mv 20260701100003_create_comments.sql 20260702194415_create_comments.sql)",
+      "Bash(mv 20260701100004_create_likes.sql 20260702194422_create_likes.sql)",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__get_project_url",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__get_publishable_keys",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__generate_typescript_types",
+      "mcp__bed74d0a-d8af-4b55-ac86-d4e321f4ccd5__get_project",
+      "Bash(ls -la \"/c/Users/jhono/.claude/projects/C--Users-jhono-OneDrive-Documents-learning-py-readhub/memory/\" 2>&1)",
+      "mcp__supabase__list_tables",
+      "mcp__supabase__list_migrations",
+      "mcp__supabase__apply_migration",
+      "mcp__supabase__execute_sql",
+      "mcp__supabase__get_advisors",
+      "mcp__supabase__get_project_url",
+      "mcp__supabase__get_publishable_keys"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
+}
