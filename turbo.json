@@ -19,6 +19,13 @@
     },
     "type-check": {
       "dependsOn": ["^type-check"]
+    },
+    "test": {
+      "outputs": ["coverage/**"]
+    },
+    "test:e2e": {
+      "cache": false,
+      "outputs": ["e2e/playwright-report/**", "e2e/test-results/**"]
     }
   }
 }

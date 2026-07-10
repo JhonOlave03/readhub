@@ -12,7 +12,20 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    ignores: [".next/**", "out/**", "build/**", "next-env.d.ts"],
+    // e2e/**: specs y Page Objects de Playwright, no código de la app
+    // Next.js — las reglas de react-hooks no aplican (y de hecho producen
+    // falsos positivos con el parámetro `use` de las fixtures de
+    // Playwright, que no tiene relación con el hook `use` de React).
+    // playwright-report/** y test-results/** son artefactos generados.
+    ignores: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "next-env.d.ts",
+      "e2e/**",
+      "playwright-report/**",
+      "test-results/**",
+    ],
   },
 ];
 

@@ -12,6 +12,14 @@ node_modules
 
 # testing
 /coverage
+# /coverage solo cubre la raíz; test corre por paquete (apps/web/coverage,
+# packages/*/coverage), así que también se ignora sin anclar a la raíz.
+coverage/
+
+# playwright (apps/web/e2e) — reportes, videos, screenshots y trazas generados
+playwright-report/
+test-results/
+blob-report/
 
 # next.js
 .next/
@@ -43,6 +51,11 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# supabase CLI local state (generado por `supabase start`/`db reset`, no
+# existía en el repo hasta la primera vez que se corrió localmente)
+supabase/.branches
+supabase/.temp
 
 # typescript
 *.tsbuildinfo
