@@ -283,3 +283,33 @@ revoke execute on function public.match_article_embeddings(vector, integer, floa
 revoke execute on function public.match_article_embeddings(vector, integer, float) from anon;
 
 grant execute on function public.match_article_embeddings(vector, integer, float) to authenticated;
+
+-- GRANTS DE TABLA PARA LA DATA API (anon / authenticated) --------------------
+-- Fuente de verdad: supabase/migrations/20260710120000_grant_data_api_table_privileges.sql
+--
+-- Las políticas RLS de arriba nunca estuvieron acompañadas de un GRANT de
+-- tabla explícito: funcionaba porque versiones antiguas de la CLI de
+-- Supabase auto-exponían las tablas nuevas a estos roles por defecto
+-- (`auto_expose_new_tables`, ver supabase/config.toml — ese flag se elimina
+-- el 2026-10-30). Sin GRANT de tabla, PostgREST responde 403 antes incluso
+-- de evaluar RLS, sin importar qué tan permisiva sea la política. Cada
+-- GRANT de abajo refleja exactamente el alcance que las políticas de arriba
+-- ya declaraban como intención (mismo rol/misma operación), no amplía ni
+-- reduce ningún acceso.
+grant select, update on public.profiles to authenticated;
+
+grant select on public.articles to anon, authenticated;
+grant insert, update, delete on public.articles to authenticated;
+
+grant select on public.comments to anon, authenticated;
+grant insert, update, delete on public.comments to authenticated;
+
+-- likes: sin SELECT a propósito (ver nota más arriba: "la tabla queda sin
+-- lectura expuesta ... hasta que se defina lo contrario").
+grant insert, delete on public.likes to authenticated;
+
+grant select, insert on public.views to authenticated;
+
+grant select, insert, delete on public.favorites to authenticated;
+
+grant select on public.article_embeddings to anon, authenticated;
