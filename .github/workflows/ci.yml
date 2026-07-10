@@ -22,6 +22,16 @@ permissions:
 
 env:
   NODE_VERSION: "24"
+  # Debe coincidir con "packageManager" en package.json. actions/setup-node
+  # no fija versión de npm por sí solo — usa la que venga empaquetada con el
+  # Node.js resuelto, que avanza con el tiempo. Sin este pin, `npm ci` puede
+  # fallar más adelante con "Missing: ... from lock file" apenas una versión
+  # de npm más nueva resuelva una dependencia opcional transitiva distinta a
+  # como quedó grabada en package-lock.json (pasó exactamente esto: faltaban
+  # @emnapi/core@1.11.2 y @emnapi/runtime@1.11.2 — dependencias opcionales de
+  # una native binding de Linux que npm 11.6.2 nunca resolvió en Windows,
+  # pero un npm más nuevo en Linux sí).
+  NPM_VERSION: "11.16.0"
 
 jobs:
   # type-check + lint + Vitest: rápido, no necesita Docker/Supabase. El job
@@ -53,6 +63,9 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             turbo-${{ runner.os }}-
+
+      - name: Fijar la versión de npm (coincide con packageManager)
+        run: npm install -g npm@${{ env.NPM_VERSION }}
 
       - name: Instalar dependencias (npm workspaces)
         run: npm ci
@@ -107,6 +120,9 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             turbo-${{ runner.os }}-
+
+      - name: Fijar la versión de npm (coincide con packageManager)
+        run: npm install -g npm@${{ env.NPM_VERSION }}
 
       - name: Instalar dependencias (npm workspaces)
         run: npm ci

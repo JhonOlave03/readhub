@@ -16,7 +16,9 @@ const eslintConfig = [
     // Next.js — las reglas de react-hooks no aplican (y de hecho producen
     // falsos positivos con el parámetro `use` de las fixtures de
     // Playwright, que no tiene relación con el hook `use` de React).
-    // playwright-report/** y test-results/** son artefactos generados.
+    // playwright-report/**, test-results/** y coverage/** son artefactos
+    // generados (por Playwright y por `vitest run --coverage`
+    // respectivamente) — nunca código fuente.
     ignores: [
       ".next/**",
       "out/**",
@@ -25,6 +27,7 @@ const eslintConfig = [
       "e2e/**",
       "playwright-report/**",
       "test-results/**",
+      "coverage/**",
     ],
   },
 ];
